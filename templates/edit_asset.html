@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
+        <h2><i class="fas fa-edit text-primary"></i> Edit Asset #{{ asset['id'] }}</h2>
+        <a href="{{ url_for('asset_details', asset_id=asset['id']) }}" class="btn btn-secondary">Cancel</a>
+    </div>
+
+    <form method="POST" action="{{ url_for('edit_asset', asset_id=asset['id']) }}" enctype="multipart/form-data">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <!-- Left Column -->
+            <div>
+                <div class="form-group">
+                    <label for="name">Asset Name</label>
+                    <input type="text" id="name" name="name" class="form-control" required value="{{ asset['name'] }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="type">Category/Type</label>
+                    <select id="type" name="type" class="form-control" required>
+                        <option value="Machinery" {% if asset['type'] == 'Machinery' %}selected{% endif %}>Machinery</option>
+                        <option value="Vehicle" {% if asset['type'] == 'Vehicle' %}selected{% endif %}>Vehicle</option>
+                        <option value="Tools" {% if asset['type'] == 'Tools' %}selected{% endif %}>Tools</option>
+                        <option value="Electronics" {% if asset['type'] == 'Electronics' %}selected{% endif %}>Electronics</option>
+                        <option value="Furniture" {% if asset['type'] == 'Furniture' %}selected{% endif %}>Furniture</option>
+                        <option value="Other" {% if asset['type'] == 'Other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="location">Location</label>
+                    <input type="text" id="location" name="location" class="form-control" required value="{{ asset['location'] }}">
+                </div>
+                
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status" class="form-control" required>
+                        <option value="Active" {% if asset['status'] == 'Active' %}selected{% endif %}>Active</option>
+                        <option value="Maintenance" {% if asset['status'] == 'Maintenance' %}selected{% endif %}>Maintenance</option>
+                        <option value="Damaged" {% if asset['status'] == 'Damaged' %}selected{% endif %}>Damaged</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Right Column -->
+            <div>
+                <div class="form-group">
+                    <label for="image">Update Image (Optional)</label>
+                    <input type="file" id="image" name="image" class="form-control" accept="image/*" style="margin-bottom: 1rem;">
+                    
+                    <div class="asset-image-container" style="height: 200px;">
+                        {% if asset['image_filename'] %}
+                            <img id="image-preview" src="{{ url_for('static', filename='uploads/' + asset['image_filename']) }}" alt="Asset Image">
+                        {% else %}
+                            <img id="image-preview" src="" alt="Preview" style="display: none;">
+                            <div class="no-image" style="font-size: 2rem;">
+                                <i class="fas fa-camera"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem; display: flex; justify-content: space-between;">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+        </div>
+    </form>
+    
+    <!-- Separate form for completely deleting the asset -->
+    <div style="margin-top: 1rem; text-align: right;">
+        <form method="POST" action="{{ url_for('delete_asset', asset_id=asset['id']) }}" class="delete-form" style="display: inline;">
+            <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Delete Asset</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

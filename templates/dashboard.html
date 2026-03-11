@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h2><i class="fas fa-industry"></i> Factory Overview</h2>
+</div>
+
+<!-- Dashboard Summary -->
+<div class="summary-cards">
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-boxes"></i></div>
+        <div class="summary-content">
+            <h3>Total Assets</h3>
+            <p>{{ total_assets }}</p>
+        </div>
+    </div>
+    
+    <div class="summary-card active">
+        <div class="summary-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="summary-content">
+            <h3>Active Assets</h3>
+            <p>{{ active_assets }}</p>
+        </div>
+    </div>
+    
+    <div class="summary-card maintenance">
+        <div class="summary-icon"><i class="fas fa-tools"></i></div>
+        <div class="summary-content">
+            <h3>In Maintenance</h3>
+            <p>{{ maintenance_assets }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="card" style="margin-bottom: 2rem; padding: 1.5rem;">
+    <form class="search-form" method="GET" action="{{ url_for('dashboard') }}">
+        <input type="text" name="search" class="form-control" placeholder="Search assets by name or ID..." value="{{ search_query }}">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Search</button>
+        {% if search_query %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Asset Table -->
+<div class="card" style="margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <h3 style="margin: 0;">Asset Directory</h3>
+        {% if session.get('role') == 'Admin' %}
+            <a href="{{ url_for('add_asset') }}" class="btn btn-primary btn-sm" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;"><i class="fas fa-plus"></i> Add Asset</a>
+        {% endif %}
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if assets %}
+                    {% for asset in assets %}
+                    <tr>
+                        <td>#{{ asset['id'] }}</td>
+                        <td style="font-weight: 500;">{{ asset['name'] }}</td>
+                        <td>{{ asset['type'] }}</td>
+                        <td>{{ asset['location'] }}</td>
+                        <td>
+                            {% if asset['status'] == 'Active' %}
+                                <span class="badge badge-active">Active</span>
+                            {% elif asset['status'] == 'Maintenance' %}
+                                <span class="badge badge-maintenance">Maintenance</span>
+                            {% else %}
+                                <span class="badge badge-damaged">{{ asset['status'] }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="action-icons">
+                            <a href="{{ url_for('asset_details', asset_id=asset['id']) }}" title="View Details"><i class="fas fa-eye"></i></a>
+                            {% if session.get('role') == 'Admin' %}
+                                <a href="{{ url_for('edit_asset', asset_id=asset['id']) }}" title="Edit"><i class="fas fa-edit"></i></a>
+                                <form method="POST" action="{{ url_for('delete_asset', asset_id=asset['id']) }}" class="delete-form" style="display: inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm" style="padding: 0.1rem 0.3rem; margin-left: 0.5rem; background: transparent; color: var(--danger); border: none;" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+                            No assets found. 
+                            {% if session.get('role') == 'Admin' %}
+                                <br><a href="{{ url_for('add_asset') }}" class="btn btn-primary mt-4" style="margin-top: 1rem;">Add New Asset</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Recent Issues -->
+<div class="card">
+    <h3 style="margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border-color);"><i class="fas fa-exclamation-triangle text-danger"></i> Recent Issues</h3>
+    
+    {% if recent_issues %}
+        <div style="display: grid; gap: 1rem;">
+            {% for issue in recent_issues %}
+                <a href="{{ url_for('asset_details', asset_id=issue['asset_id']) }}" style="text-decoration: none; color: inherit; display: block;">
+                    <div class="issue-box {% if issue['status'] == 'Resolved' %}resolved{% endif %}" style="transition: transform 0.2s; cursor: pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+                        <div class="meta-info">
+                            <strong>{{ issue['asset_name'] }} (ID: #{{ issue['asset_id'] }})</strong>
+                            <span>{{ issue['reported_at'][:16] }}</span>
+                        </div>
+                        <p style="margin: 0.5rem 0;">{{ issue['description'] }}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
+                            <span style="font-size: 0.85rem; color: var(--text-secondary);">Reported by: {{ issue['reporter_name'] }}</span>
+                            <span class="badge {% if issue['status'] == 'Resolved' %}badge-active{% else %}badge-damaged{% endif %}">
+                                {{ issue['status'] }}
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">No recent issues reported. Factory is running smoothly!</p>
+    {% endif %}
+</div>
+
+{% endblock %}

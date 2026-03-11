@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h2><i class="fas fa-cube"></i> Asset Details: #{{ asset['id'] }} - {{ asset['name'] }}</h2>
+    <div>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Back</a>
+        {% if session.get('role') == 'Admin' %}
+            <a href="{{ url_for('edit_asset', asset_id=asset['id']) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Edit</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="asset-layout">
+    <!-- Left Column: Image and Details -->
+    <div>
+        <div class="card" style="margin-bottom: 2rem;">
+            <div class="asset-image-container">
+                {% if asset['image_filename'] %}
+                    <img src="{{ url_for('static', filename='uploads/' + asset['image_filename']) }}" alt="Asset Image">
+                {% else %}
+                    <div class="no-image">
+                        <i class="fas fa-image"></i>
+                    </div>
+                {% endif %}
+            </div>
+            
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Information</h3>
+            <ul class="detail-list">
+                <li>
+                    <span class="label">ID</span>
+                    <span>#{{ asset['id'] }}</span>
+                </li>
+                <li>
+                    <span class="label">Type</span>
+                    <span>{{ asset['type'] }}</span>
+                </li>
+                <li>
+                    <span class="label">Location</span>
+                    <span>{{ asset['location'] }} <i class="fas fa-map-marker-alt text-primary"></i></span>
+                </li>
+                <li>
+                    <span class="label">Status</span>
+                    <span>
+                        {% if asset['status'] == 'Active' %}
+                            <span class="badge badge-active">Active</span>
+                        {% elif asset['status'] == 'Maintenance' %}
+                            <span class="badge badge-maintenance">Maintenance</span>
+                        {% else %}
+                            <span class="badge badge-damaged">{{ asset['status'] }}</span>
+                        {% endif %}
+                    </span>
+                </li>
+                <li>
+                    <span class="label">Last Updated</span>
+                    <span>{{ asset['last_updated'][:16] }}</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Maintenance Logs (Admin mainly, but visible to all) -->
+        <div class="card">
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;"><i class="fas fa-tools text-warning"></i> Maintenance History</h3>
+            
+            {% if session.get('role') == 'Admin' %}
+                <button type="button" class="btn btn-secondary btn-sm" style="margin-bottom: 1rem; width: 100%;" onclick="document.getElementById('add-maintenance-form').style.display='block'">
+                    + Add Log
+                </button>
+                
+                <form id="add-maintenance-form" method="POST" action="{{ url_for('add_maintenance', asset_id=asset['id']) }}" style="display: none; margin-bottom: 1.5rem; background: #f8fafc; padding: 1rem; border-radius: var(--border-radius);">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" name="date" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea name="description" class="form-control" rows="2" required></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Status</label>
+                        <select name="status" class="form-control" required>
+                            <option value="Completed">Completed (Set Asset Active)</option>
+                            <option value="In Progress">In Progress (Set Asset Maintenance)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Log</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('add-maintenance-form').style.display='none'">Cancel</button>
+                </form>
+            {% endif %}
+            
+            {% if maintenance_logs %}
+                <ul class="detail-list">
+                    {% for log in maintenance_logs %}
+                        <li style="flex-direction: column; align-items: flex-start;">
+                            <div style="display: flex; justify-content: space-between; width: 100%;">
+                                <strong>{{ log['maintenance_date'] }}</strong>
+                                <span class="badge {% if log['status'] == 'Completed' %}badge-active{% else %}badge-maintenance{% endif %}">{{ log['status'] }}</span>
+                            </div>
+                            <p style="margin-top: 0.5rem; margin-bottom: 0; font-size: 0.9rem;">{{ log['description'] }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p style="color: var(--text-secondary); text-align: center;">No maintenance records found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Issues and Comments -->
+    <div>
+        <!-- Issues Section -->
+        <div class="card" style="margin-bottom: 2rem;">
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;"><i class="fas fa-exclamation-triangle text-danger"></i> Reported Issues</h3>
+            
+            {% if session.get('role') == 'Worker' %}
+                <form method="POST" action="{{ url_for('report_issue', asset_id=asset['id']) }}" style="margin-bottom: 1.5rem;">
+                    <div class="form-group">
+                        <textarea name="description" class="form-control" rows="3" placeholder="Describe the issue you found..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger"><i class="fas fa-bullhorn"></i> Report Issue</button>
+                </form>
+            {% endif %}
+            
+            <div style="max-height: 400px; overflow-y: auto;">
+                {% if issues %}
+                    {% for issue in issues %}
+                        <div class="issue-box {% if issue['status'] == 'Resolved' %}resolved{% endif %}">
+                            <div class="meta-info">
+                                <span>Reported by: {{ issue['reporter_name'] }}</span>
+                                <span>{{ issue['reported_at'][:16] }}</span>
+                            </div>
+                            <p style="margin: 0.5rem 0;">{{ issue['description'] }}</p>
+                            
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
+                                <span class="badge {% if issue['status'] == 'Resolved' %}badge-active{% else %}badge-damaged{% endif %}">{{ issue['status'] }}</span>
+                                
+                                {% if session.get('role') == 'Admin' and issue['status'] == 'Open' %}
+                                    <form method="POST" action="{{ url_for('update_issue', issue_id=issue['id']) }}" style="display: inline;">
+                                        <input type="hidden" name="status" value="Resolved">
+                                        <button type="submit" class="btn btn-success" style="background-color: var(--success); color: white; border: none; padding: 0.2rem 0.5rem; border-radius: 4px; cursor: pointer;">
+                                            Mark Resolved
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">No issues reported for this asset.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="card">
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;"><i class="fas fa-comments text-info"></i> Comments/Notes</h3>
+            
+            <form method="POST" action="{{ url_for('add_comment', asset_id=asset['id']) }}" style="margin-bottom: 1.5rem;">
+                <div style="display: flex; gap: 0.5rem;">
+                    <input type="text" name="comment" class="form-control" placeholder="Add a note..." required>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </form>
+            
+            <div style="max-height: 400px; overflow-y: auto;">
+                {% if comments %}
+                    {% for comment in comments %}
+                        <div class="comment-box">
+                            <div class="meta-info">
+                                <strong>{{ comment['username'] }}</strong>
+                                <span>{{ comment['created_at'][:16] }}</span>
+                            </div>
+                            <p style="margin: 0; font-size: 0.95rem;">{{ comment['comment'] }}</p>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-secondary); text-align: center; padding: 1rem;">No comments yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
